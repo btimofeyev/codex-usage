@@ -1,0 +1,76 @@
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "src" / "codex-usage"))
+import codex_usage
+
+
+class LatestRateLimitTest(unittest.TestCase):
+    def write_session(
+        self,
+        home: Path,
+        name: str,
+        originator: str,
+        timestamp: str,
+        used_percent: float,
+        resets_at: int,
+    ) -> None:
+        path = home / ".codex" / "sessions" / f"{name}.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        events = [
+            {
+                "type": "session_meta",
+                "payload": {"originator": originator},
+            },
+            {
+                "timestamp": timestamp,
+                "payload": {
+                    "type": "token_count",
+                    "rate_limits": {
+                        "plan_type": "prolite",
+                        "primary": {
+                            "used_percent": used_percent,
+                            "window_minutes": 10080,
+                            "resets_at": resets_at,
+                        },
+                    },
+                },
+            },
+        ]
+        path.write_text("\n".join(json.dumps(event) for event in events) + "\n")
+
+    def test_prefers_first_party_codex_window_over_newer_integration(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            self.write_session(
+                home,
+                "codex",
+                "codex-tui",
+                "2026-07-13T16:54:07.061Z",
+                45.0,
+                1784487775,
+            )
+            self.write_session(
+                home,
+                "integration",
+                "t3code_desktop",
+                "2026-07-13T17:00:00.000Z",
+                0.0,
+                1784565759,
+            )
+
+            with patch.object(codex_usage, "HOME", home):
+                result = codex_usage.latest_rate_limit()
+
+            self.assertIsNotNone(result)
+            self.assertEqual(result["primary"]["used_percent"], 45.0)
+            self.assertEqual(result["primary"]["resets_at"], 1784487775)
+
+
+if __name__ == "__main__":
+    unittest.main()

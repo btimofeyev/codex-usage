@@ -61,21 +61,33 @@ def latest_rate_limit() -> dict[str, Any] | None:
     if not sessions.exists():
         return None
     records = sorted(sessions.rglob("*.jsonl"), key=lambda item: item.stat().st_mtime, reverse=True)
-    for record in records[:10]:
+    candidates: list[tuple[int, str, dict[str, Any]]] = []
+    for record in records[:20]:
         try:
             with record.open("rb") as handle:
+                head = handle.read(64_000).decode("utf-8", errors="ignore").splitlines()
                 handle.seek(max(0, record.stat().st_size - 256_000))
                 lines = handle.read().decode("utf-8", errors="ignore").splitlines()
+            originator = ""
+            for line in head:
+                item = json.loads(line)
+                if item.get("type") == "session_meta":
+                    originator = str(item.get("payload", {}).get("originator", "")).lower()
+                    break
+            first_party = int(originator.startswith(("codex", "chatgpt")))
             for line in reversed(lines):
                 item = json.loads(line)
                 payload = item.get("payload", {})
                 if payload.get("type") == "token_count":
                     limit = payload.get("rate_limits")
                     if limit and limit.get("primary"):
-                        return limit
+                        candidates.append((first_party, str(item.get("timestamp", "")), limit))
+                        break
         except (OSError, ValueError, json.JSONDecodeError):
             continue
-    return None
+    if not candidates:
+        return None
+    return max(candidates, key=lambda candidate: (candidate[0], candidate[1]))[2]
 
 
 def run_report(days: int = 7) -> dict[str, Any]:
