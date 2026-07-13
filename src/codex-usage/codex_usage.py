@@ -80,7 +80,11 @@ def latest_rate_limit() -> dict[str, Any] | None:
                 payload = item.get("payload", {})
                 if payload.get("type") == "token_count":
                     limit = payload.get("rate_limits")
-                    if limit and limit.get("primary"):
+                    if (
+                        limit
+                        and limit.get("primary")
+                        and limit.get("limit_id") == "codex"
+                    ):
                         candidates.append((first_party, str(item.get("timestamp", "")), limit))
                         break
         except (OSError, ValueError, json.JSONDecodeError):
@@ -332,7 +336,8 @@ class UsageWindow(Gtk.ApplicationWindow):
         # ccusage needs to scan the complete local archive and can be very memory
         # intensive on a long-lived machine. Keep the overlay instant; the cached
         # local report is refreshed separately, while the allowance is live.
-        GLib.timeout_add_seconds(60, self.refresh)
+        self.refresh()
+        GLib.timeout_add_seconds(30, self.refresh)
 
     def on_key(self, _controller: Gtk.EventControllerKey, keyval: int, _keycode: int, state: Gdk.ModifierType) -> bool:
         if state & Gdk.ModifierType.CONTROL_MASK and keyval in (Gdk.KEY_r, Gdk.KEY_R):
@@ -488,6 +493,7 @@ class UsageWindow(Gtk.ApplicationWindow):
 
     def refresh_usage(self) -> None:
         """Refresh the heavier local activity report only on explicit request."""
+        self.refresh()
         if self.reporting:
             return
         self.reporting = True

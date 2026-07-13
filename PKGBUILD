@@ -1,5 +1,5 @@
 pkgname=codex-usage
-pkgver=0.1.9
+pkgver=0.1.10
 pkgrel=1
 pkgdesc='Compact native Codex local usage and allowance widget for GTK4'
 arch=('x86_64')

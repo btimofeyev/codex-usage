@@ -19,6 +19,8 @@ class LatestRateLimitTest(unittest.TestCase):
         timestamp: str,
         used_percent: float,
         resets_at: int,
+        limit_id: str = "codex",
+        limit_name: str | None = None,
     ) -> None:
         path = home / ".codex" / "sessions" / f"{name}.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -32,6 +34,8 @@ class LatestRateLimitTest(unittest.TestCase):
                 "payload": {
                     "type": "token_count",
                     "rate_limits": {
+                        "limit_id": limit_id,
+                        "limit_name": limit_name,
                         "plan_type": "prolite",
                         "primary": {
                             "used_percent": used_percent,
@@ -62,6 +66,16 @@ class LatestRateLimitTest(unittest.TestCase):
                 "2026-07-13T17:00:00.000Z",
                 0.0,
                 1784565759,
+            )
+            self.write_session(
+                home,
+                "spark",
+                "codex-tui",
+                "2026-07-13T17:05:00.000Z",
+                0.0,
+                1784569359,
+                limit_id="codex_bengalfox",
+                limit_name="GPT-5.3-Codex-Spark",
             )
 
             with patch.object(codex_usage, "HOME", home):
