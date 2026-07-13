@@ -1,0 +1,2 @@
+#!/usr/bin/env sh
+exec /usr/bin/python3 /usr/share/codex-usage/codex_usage.py "$@"

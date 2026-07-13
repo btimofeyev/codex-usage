@@ -1,0 +1,8 @@
+"custom/codex-usage": {
+  "exec": "codex-usage-waybar",
+  "return-type": "json",
+  "interval": 60,
+  "on-click": "codex-usage-toggle",
+  "on-click-right": "xdg-open 'https://chatgpt.com/codex/cloud/settings/analytics#usage'",
+  "tooltip": false
+}

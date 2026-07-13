@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Codex Usage
+Comment=Local Codex token usage and plan allowance
+Exec=codex-usage
+Icon=codex-usage
+Terminal=false
+Categories=Development;Utility;
+Keywords=codex;usage;tokens;analytics;

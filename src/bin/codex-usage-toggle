@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if command -v hyprctl >/dev/null && command -v jq >/dev/null; then
+  if hyprctl -j clients | jq -e '.[] | select(.title == "Codex Usage")' >/dev/null; then
+    hyprctl dispatch closewindow 'title:^Codex Usage$' >/dev/null
+    exit 0
+  fi
+fi
+
+mkdir -p "$HOME/.cache/codex-usage"
+if command -v uwsm-app >/dev/null; then
+  setsid -f uwsm-app -- codex-usage >>"$HOME/.cache/codex-usage/widget.log" 2>&1 < /dev/null
+else
+  setsid -f codex-usage >>"$HOME/.cache/codex-usage/widget.log" 2>&1 < /dev/null
+fi

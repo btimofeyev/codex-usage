@@ -1,0 +1,11 @@
+# makepkg output
+pkg/
+srcpkg/
+*.pkg.tar.*
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Local editor and system files
+.DS_Store
