@@ -91,7 +91,18 @@ def latest_rate_limit() -> dict[str, Any] | None:
             continue
     if not candidates:
         return None
-    return max(candidates, key=lambda candidate: (candidate[0], candidate[1]))[2]
+    first_party = [candidate for candidate in candidates if candidate[0]]
+    if first_party:
+        anchor = max(first_party, key=lambda candidate: candidate[1])[2]
+        anchor_reset = anchor.get("primary", {}).get("resets_at")
+        same_window = [
+            candidate
+            for candidate in candidates
+            if candidate[2].get("primary", {}).get("resets_at") == anchor_reset
+        ]
+        if same_window:
+            return max(same_window, key=lambda candidate: candidate[1])[2]
+    return max(candidates, key=lambda candidate: candidate[1])[2]
 
 
 def run_report(days: int = 7) -> dict[str, Any]:

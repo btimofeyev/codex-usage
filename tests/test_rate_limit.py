@@ -48,7 +48,7 @@ class LatestRateLimitTest(unittest.TestCase):
         ]
         path.write_text("\n".join(json.dumps(event) for event in events) + "\n")
 
-    def test_prefers_first_party_codex_window_over_newer_integration(self) -> None:
+    def test_uses_newest_canonical_update_in_first_party_window(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
             self.write_session(
@@ -69,6 +69,14 @@ class LatestRateLimitTest(unittest.TestCase):
             )
             self.write_session(
                 home,
+                "same-account-integration",
+                "t3code_desktop",
+                "2026-07-13T17:03:00.000Z",
+                47.0,
+                1784487775,
+            )
+            self.write_session(
+                home,
                 "spark",
                 "codex-tui",
                 "2026-07-13T17:05:00.000Z",
@@ -82,7 +90,7 @@ class LatestRateLimitTest(unittest.TestCase):
                 result = codex_usage.latest_rate_limit()
 
             self.assertIsNotNone(result)
-            self.assertEqual(result["primary"]["used_percent"], 45.0)
+            self.assertEqual(result["primary"]["used_percent"], 47.0)
             self.assertEqual(result["primary"]["resets_at"], 1784487775)
 
 

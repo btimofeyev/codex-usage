@@ -6,11 +6,11 @@ cache. Estimated dollar values are public API-price equivalents, not charges.
 
 ## Install
 
-On Arch/Omarchy, download the `codex-usage-0.1.10-1-x86_64.pkg.tar.zst` release
+On Arch/Omarchy, download the `codex-usage-0.1.11-1-x86_64.pkg.tar.zst` release
 and install it with:
 
 ```sh
-sudo pacman -U codex-usage-0.1.10-1-x86_64.pkg.tar.zst
+sudo pacman -U codex-usage-0.1.11-1-x86_64.pkg.tar.zst
 ```
 
 Launch **Codex Usage** from the application launcher. Run the following once
