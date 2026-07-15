@@ -61,21 +61,48 @@ def latest_rate_limit() -> dict[str, Any] | None:
     if not sessions.exists():
         return None
     records = sorted(sessions.rglob("*.jsonl"), key=lambda item: item.stat().st_mtime, reverse=True)
-    for record in records[:10]:
+    candidates: list[tuple[int, str, dict[str, Any]]] = []
+    for record in records[:20]:
         try:
             with record.open("rb") as handle:
+                head = handle.read(64_000).decode("utf-8", errors="ignore").splitlines()
                 handle.seek(max(0, record.stat().st_size - 256_000))
                 lines = handle.read().decode("utf-8", errors="ignore").splitlines()
+            originator = ""
+            for line in head:
+                item = json.loads(line)
+                if item.get("type") == "session_meta":
+                    originator = str(item.get("payload", {}).get("originator", "")).lower()
+                    break
+            first_party = int(originator.startswith(("codex", "chatgpt")))
             for line in reversed(lines):
                 item = json.loads(line)
                 payload = item.get("payload", {})
                 if payload.get("type") == "token_count":
                     limit = payload.get("rate_limits")
-                    if limit and limit.get("primary"):
-                        return limit
+                    if (
+                        limit
+                        and limit.get("primary")
+                        and limit.get("limit_id") == "codex"
+                    ):
+                        candidates.append((first_party, str(item.get("timestamp", "")), limit))
+                        break
         except (OSError, ValueError, json.JSONDecodeError):
             continue
-    return None
+    if not candidates:
+        return None
+    first_party = [candidate for candidate in candidates if candidate[0]]
+    if first_party:
+        anchor = max(first_party, key=lambda candidate: candidate[1])[2]
+        anchor_reset = anchor.get("primary", {}).get("resets_at")
+        same_window = [
+            candidate
+            for candidate in candidates
+            if candidate[2].get("primary", {}).get("resets_at") == anchor_reset
+        ]
+        if same_window:
+            return max(same_window, key=lambda candidate: candidate[1])[2]
+    return max(candidates, key=lambda candidate: candidate[1])[2]
 
 
 def run_report(days: int = 7) -> dict[str, Any]:
@@ -320,7 +347,8 @@ class UsageWindow(Gtk.ApplicationWindow):
         # ccusage needs to scan the complete local archive and can be very memory
         # intensive on a long-lived machine. Keep the overlay instant; the cached
         # local report is refreshed separately, while the allowance is live.
-        GLib.timeout_add_seconds(60, self.refresh)
+        self.refresh()
+        GLib.timeout_add_seconds(30, self.refresh)
 
     def on_key(self, _controller: Gtk.EventControllerKey, keyval: int, _keycode: int, state: Gdk.ModifierType) -> bool:
         if state & Gdk.ModifierType.CONTROL_MASK and keyval in (Gdk.KEY_r, Gdk.KEY_R):
@@ -476,6 +504,7 @@ class UsageWindow(Gtk.ApplicationWindow):
 
     def refresh_usage(self) -> None:
         """Refresh the heavier local activity report only on explicit request."""
+        self.refresh()
         if self.reporting:
             return
         self.reporting = True
